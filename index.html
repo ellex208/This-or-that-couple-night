@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0e17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Couple Game" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="This or That: Couple Night v3.1 — Lượt chơi 2 hành động đoán ý (10s/15s), 2 mini-game ngẫu nhiên (Vòng quay may mắn & Rút bài vật lý), chạy offline 100%." />
+  <title>This or That: Couple Night</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css?v=3.1.0" />
+</head>
+<body data-level="1">
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- ==================== SCREEN 1: SETUP / HOME ==================== -->
+    <section id="screen-setup" class="screen screen-setup active" aria-label="Thiết lập ván chơi">
+      <div class="setup-scroll">
+        <header class="hero">
+          <div class="hero-mark" aria-hidden="true">
+            <img src="./icons/icon-192.png" alt="" width="64" height="64" />
+          </div>
+          <p class="hero-eyebrow">This or That · v3.1</p>
+          <h1 class="hero-title">Couple Night</h1>
+          <p class="hero-subtitle">Chọn bí mật 10s, đoán ý 15s &amp; bất ngờ mini-game sau tối đa 4 lượt.</p>
+        </header>
+
+        <!-- Resume Card (shown only when saved session exists) -->
+        <div id="resume-card" class="glass-panel resume-card hidden" role="region" aria-label="Ván chơi đang lưu">
+          <div class="resume-head">
+            <span class="resume-dot" aria-hidden="true"></span>
+            <span class="resume-label">Phiên chơi chưa kết thúc</span>
+          </div>
+          <p id="resume-summary" class="resume-summary"></p>
+          <div class="resume-actions">
+            <button id="btn-resume" type="button" class="btn btn-primary btn-block">
+              Tiếp tục ván chơi
+            </button>
+            <button id="btn-new-from-resume" type="button" class="btn btn-ghost btn-block">
+              Chơi mới từ đầu
+            </button>
+          </div>
+        </div>
+
+        <!-- Player Names -->
+        <div class="glass-panel setup-card">
+          <div class="panel-header">
+            <h2 class="panel-title">Hai người chơi</h2>
+            <span id="first-turn-hint" class="starter-chip">Đi trước: Ellex</span>
+          </div>
+
+          <div class="players-grid">
+            <label class="player-field player-p1" for="input-p1">
+              <span class="player-badge p1-badge">P1</span>
+              <input id="input-p1" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="Ellex" placeholder="Tên người chơi 1" />
+            </label>
+
+            <button id="btn-swap-starter" type="button" class="swap-btn" title="Đổi người đi trước" aria-label="Đổi người đi trước">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 16V4m0 0L3 8m4-4l4 4" />
+                <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+              <span>Đổi người đi trước</span>
+            </button>
+
+            <label class="player-field player-p2" for="input-p2">
+              <span class="player-badge p2-badge">P2</span>
+              <input id="input-p2" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="TKim" placeholder="Tên người chơi 2" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="glass-panel setup-card">
+          <div class="panel-header">
+            <h2 class="panel-title">Chế độ chơi</h2>
+          </div>
+
+          <div class="mode-list" role="radiogroup" aria-label="Chọn chế độ chơi">
+            <button type="button" class="mode-option selected" data-mode="auto" role="radio" aria-checked="true">
+              <span class="mode-radio" aria-hidden="true"></span>
+              <span class="mode-content">
+                <span class="mode-name">
+                  Tiến trình tự động
+                  <span class="mode-pill">Mặc định</span>
+                </span>
+                <span class="mode-desc">Cấp 1 (15) → Cấp 2 (15) → Cấp 3 (20). Tổng 50 lượt đoán ý liền mạch.</span>
+              </span>
+            </button>
+
+            <button type="button" class="mode-option" data-mode="free" role="radio" aria-checked="false">
+              <span class="mode-radio" aria-hidden="true"></span>
+              <span class="mode-content">
+                <span class="mode-name">Tự do chọn cấp độ</span>
+                <span class="mode-desc">Chuyển nhanh giữa Mức 1, 2, 3 bất kỳ lúc nào. Đủ 20 câu mỗi cấp, lưu độc lập.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini-games & Physical Deck Setup -->
+        <div class="glass-panel setup-card">
+          <div class="panel-header">
+            <h2 class="panel-title">Mini-game xen kẽ</h2>
+            <button id="btn-setup-minigames" type="button" class="toggle-chip is-on" role="switch" aria-checked="true">
+              <span class="toggle-dot" aria-hidden="true"></span>
+              <span id="setup-minigames-text">Bật</span>
+            </button>
+          </div>
+          <p class="setup-card-note">Ngẫu nhiên sau 1–4 lượt (chắc chắn xuất hiện sau tối đa 4 lượt): <strong>Vòng quay may mắn</strong> &amp; <strong>Rút 1 lá bài</strong>.</p>
+
+          <div id="setup-deck-section" class="deck-setup-block">
+            <div class="deck-setup-head">
+              <span class="deck-setup-title">Bộ bài vật lý (Mini-game 2)</span>
+              <span class="deck-setup-tag">Bắt buộc</span>
+            </div>
+
+            <div class="deck-inputs-row">
+              <label class="deck-field deck-field-name" for="input-deck-name">
+                <span class="deck-field-label">Tên bộ bài</span>
+                <input id="input-deck-name" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="VD: Bài Tây, Dạo Đầu 2.0..." />
+              </label>
+
+              <label class="deck-field deck-field-count" for="input-deck-size">
+                <span class="deck-field-label">Số lá</span>
+                <input id="input-deck-size" type="number" inputmode="numeric" min="5" max="200" step="1" placeholder="52" />
+              </label>
+            </div>
+
+            <div class="deck-presets" aria-label="Gợi ý bộ bài nhanh">
+              <button type="button" class="preset-chip" data-deck-name="Bài Tây" data-deck-size="52">Bài Tây (52)</button>
+              <button type="button" class="preset-chip" data-deck-name="UNO" data-deck-size="108">UNO (108)</button>
+              <button type="button" class="preset-chip" data-deck-name="Dạo Đầu 2.0" data-deck-size="">Dạo Đầu 2.0</button>
+            </div>
+            <p id="setup-deck-error" class="field-error hidden" role="alert"></p>
+          </div>
+        </div>
+
+        <!-- Level Preview Strip -->
+        <div class="levels-preview" aria-label="3 cấp độ">
+          <span class="lvl-chip lvl-1">1 · Phá băng</span>
+          <span class="lvl-chip lvl-2">2 · Trêu ghẹo</span>
+          <span class="lvl-chip lvl-3">3 · Táo bạo 18+</span>
+        </div>
+      </div>
+
+      <footer class="bottom-cta">
+        <button id="btn-start" type="button" class="btn btn-primary btn-lg btn-block">
+          Bắt đầu đêm nay
+        </button>
+        <p class="footer-note">Chọn bí mật 10s · Đoán ý 15s · Mini-game không giới hạn giờ · Offline 100%</p>
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 2: GAMEPLAY (2-ACTION TURN) ==================== -->
+    <section id="screen-play" class="screen screen-play" aria-label="Màn hình chơi">
+      <header class="play-topbar">
+        <div class="topbar-left">
+          <div id="auto-progress-badge" class="progress-badge">
+            <span class="progress-dot" aria-hidden="true"></span>
+            <span id="auto-progress-text">Mức độ 1 • Lượt 1/15</span>
+          </div>
+          <div id="free-mode-label" class="progress-badge hidden">
+            <span class="progress-dot" aria-hidden="true"></span>
+            <span>Chế độ Tự do</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="score-pill" class="score-pill" aria-label="Tỉ số trùng ý và lệch pha">
+            <span class="score-win" id="score-win-count">✓ 0</span>
+            <span class="score-sep">·</span>
+            <span class="score-loss" id="score-loss-count">✗ 0</span>
+          </div>
+
+          <button id="btn-sound-top" type="button" class="icon-btn icon-btn-sm" aria-label="Bật hoặc tắt âm thanh" title="Âm thanh">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+
+          <button id="btn-menu" type="button" class="icon-btn icon-btn-sm" aria-label="Mở menu" title="Menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Auto Mode Linear Progress Bar -->
+      <div id="auto-progress-track" class="progress-track" aria-hidden="true">
+        <div id="auto-progress-fill" class="progress-fill" style="width: 0%;"></div>
+      </div>
+
+      <!-- Free Play Quick Tabs -->
+      <nav id="free-tabs" class="free-tabs hidden" aria-label="Chọn nhanh cấp độ">
+        <button type="button" class="free-tab" data-level-tab="1">
+          <span class="tab-name">Cấp 1</span>
+          <span class="tab-count" id="tab-count-1">20/20</span>
+        </button>
+        <button type="button" class="free-tab" data-level-tab="2">
+          <span class="tab-name">Cấp 2</span>
+          <span class="tab-count" id="tab-count-2">20/20</span>
+        </button>
+        <button type="button" class="free-tab" data-level-tab="3">
+          <span class="tab-name">Cấp 3</span>
+          <span class="tab-count" id="tab-count-3">20/20</span>
+        </button>
+      </nav>
+
+      <!-- Active Player Turn Badge -->
+      <div class="turn-wrap">
+        <div id="turn-badge" class="turn-badge is-p1" aria-live="polite">
+          <span id="turn-avatar" class="turn-avatar">P1</span>
+          <div class="turn-meta">
+            <span id="turn-caption" class="turn-caption">Hành động 1/2 · Chọn bí mật (10s)</span>
+            <span id="turn-player-name" class="turn-name">Ellex</span>
+          </div>
+          <span id="turn-phase-pill" class="turn-level-tag">Chọn (10s)</span>
+        </div>
+      </div>
+
+      <!-- Center Stage -->
+      <main class="play-center">
+        <div id="question-stage" class="question-stage">
+          <!-- PHASE: PICK & GUESS QUESTION CARD -->
+          <article id="question-card" class="question-card" aria-live="polite">
+            <div class="card-meta">
+              <span id="question-level-title" class="card-level">Mức độ 1 · Phá băng</span>
+              <span id="question-id-pill" class="card-id">#01</span>
+            </div>
+
+            <div id="question-body" class="question-body">
+              <p id="phase-instruction" class="phase-instruction">Chọn A hoặc B — lựa chọn của bạn sẽ được giữ bí mật</p>
+              <div id="question-choices" class="question-choices" role="radiogroup" aria-label="Chọn một câu trả lời"></div>
+              <p id="question-text" class="question-text hidden"></p>
+            </div>
+
+            <div class="card-subtle-rule" aria-hidden="true"></div>
+            <p id="card-prompt-hint" class="card-prompt-hint">Chạm để chọn A hoặc B (có thể đổi trước khi chốt)</p>
+          </article>
+
+          <!-- PHASE: HANDOFF PRIVACY CURTAIN (Hides Picker's answer) -->
+          <article id="handoff-card" class="glass-panel handoff-card hidden" aria-live="polite">
+            <div class="handoff-lock-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <span class="handoff-badge">Đã ẩn lựa chọn</span>
+            <h2 id="handoff-title" class="handoff-title">Đưa máy cho TKim</h2>
+            <p id="handoff-desc" class="handoff-desc">
+              Lựa chọn của <strong id="handoff-picker-name">Ellex</strong> đã được ẩn kín.
+              <strong id="handoff-guesser-name">TKim</strong> vẫn thấy cả hai đáp án A và B để tự chọn trong <strong>15 giây</strong> — chỉ biết thắng/thua khi kết thúc lượt!
+            </p>
+          </article>
+
+          <!-- PHASE: REVEAL RESULT CARD -->
+          <article id="reveal-card" class="glass-panel reveal-card hidden" aria-live="polite">
+            <div id="reveal-status-banner" class="reveal-banner is-match">
+              <span id="reveal-status-icon" class="reveal-icon" aria-hidden="true">✨</span>
+              <div class="reveal-banner-text">
+                <h2 id="reveal-status-title" class="reveal-title">TRÙNG NHAU! THẮNG LƯỢT</h2>
+                <p id="reveal-status-sub" class="reveal-sub">Hai bạn bắt sóng nhau cực chuẩn</p>
+              </div>
+            </div>
+
+            <p id="reveal-question-echo" class="reveal-question-echo"></p>
+
+            <div class="reveal-compare-grid">
+              <div id="reveal-picker-box" class="reveal-box is-p1">
+                <span class="reveal-role" id="reveal-picker-role">Ellex chọn</span>
+                <div class="reveal-choice-row">
+                  <span class="reveal-choice-badge" id="reveal-picker-badge">A</span>
+                  <span class="reveal-choice-text" id="reveal-picker-text"></span>
+                </div>
+              </div>
+
+              <div id="reveal-guesser-box" class="reveal-box is-p2">
+                <span class="reveal-role" id="reveal-guesser-role">TKim đoán</span>
+                <div class="reveal-choice-row">
+                  <span class="reveal-choice-badge" id="reveal-guesser-badge">A</span>
+                  <span class="reveal-choice-text" id="reveal-guesser-text"></span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Timer & Compact Toolbar (visible during pick & guess only) -->
+          <div id="timer-section" class="timer-section">
+            <div id="timer-ring-wrap" class="timer-ring-wrap" aria-live="off">
+              <svg class="timer-svg" viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+                <circle class="timer-track" cx="60" cy="60" r="52" />
+                <circle id="timer-progress" class="timer-progress" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="timer-center">
+                <span id="timer-number" class="timer-number">10</span>
+                <span id="timer-label" class="timer-label">giây</span>
+              </div>
+            </div>
+
+            <div class="timer-toolbar" role="group" aria-label="Điều khiển đồng hồ">
+              <button id="btn-timer-toggle" type="button" class="tool-pill" aria-label="Tạm dừng hoặc tiếp tục đồng hồ">
+                <svg class="icon-pause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                <svg class="icon-play hidden" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span id="timer-toggle-text">Tạm dừng</span>
+              </button>
+
+              <button id="btn-timer-reset" type="button" class="tool-pill" aria-label="Đếm lại thời gian">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span id="timer-reset-text">Đếm lại</span>
+              </button>
+
+              <button id="btn-sound-inline" type="button" class="tool-pill" aria-label="Bật hoặc tắt âm thanh">
+                <svg class="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+                <span id="sound-inline-text">Âm: Bật</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Free Play Level Completed Card -->
+        <div id="free-complete-card" class="glass-panel free-complete-card hidden">
+          <div class="complete-icon" aria-hidden="true">✨</div>
+          <h2 id="free-complete-title" class="complete-title">Đã xong Mức độ 1!</h2>
+          <p id="free-complete-desc" class="complete-desc">Hai bạn đã mở hết 20/20 câu hỏi của cấp độ này. Chọn một cấp khác ở phía trên hoặc chơi lại riêng cấp này nhé.</p>
+          <div class="complete-actions">
+            <button id="btn-free-reset-level" type="button" class="btn btn-primary btn-block">
+              Reset riêng cấp độ này
+            </button>
+            <button id="btn-free-next-level" type="button" class="btn btn-secondary btn-block">
+              Chuyển sang cấp tiếp theo
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom One-Handed Action Zone -->
+      <footer id="play-footer" class="play-footer">
+        <p id="timeout-reminder" class="timeout-reminder" aria-live="polite">
+          Hết giờ rồi! Chọn nhanh đáp án A hoặc B nhé.
+        </p>
+        <button id="btn-play-action" type="button" class="btn btn-primary btn-lg btn-block btn-next" disabled>
+          <span id="btn-play-action-text">Chọn A hoặc B trước</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="M13 5l7 7-7 7" />
+          </svg>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 3: LEVEL TRANSITION ==================== -->
+    <section id="screen-transition" class="screen screen-transition" aria-label="Chuyển cấp độ">
+      <div class="transition-inner">
+        <div class="transition-badge" id="transition-completed-badge">Đã hoàn thành Mức độ 1</div>
+        <div class="transition-orb" aria-hidden="true">
+          <span id="transition-level-num">2</span>
+        </div>
+        <p class="transition-eyebrow">Nâng nhịp cảm xúc</p>
+        <h2 id="transition-title" class="transition-title">Mức độ 2: Trêu ghẹo &amp; Khám phá gu yêu</h2>
+
+        <div class="glass-panel transition-purpose-card">
+          <span class="purpose-label">Mục đích</span>
+          <p id="transition-purpose" class="purpose-text"></p>
+        </div>
+
+        <div id="transition-starter-card" class="transition-starter is-p1">
+          <span class="starter-dot" aria-hidden="true"></span>
+          <span>Người chọn trước: <strong id="transition-starter-name">TKim</strong></span>
+        </div>
+      </div>
+
+      <footer class="bottom-cta">
+        <button id="btn-start-next-level" type="button" class="btn btn-primary btn-lg btn-block">
+          Sẵn sàng - Bắt đầu Mức độ 2
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 4: MINI-GAME 1 — LUCKY WHEEL ==================== -->
+    <section id="screen-mini-wheel" class="screen screen-mini" aria-label="Mini-game Vòng quay may mắn">
+      <header class="mini-topbar">
+        <span class="mini-pill">Mini-game · Không tính giờ</span>
+        <span id="wheel-preview-badge" class="mini-preview-badge hidden">Chế độ xem thử</span>
+      </header>
+
+      <div class="mini-center">
+        <div class="mini-header">
+          <h2 class="mini-title">Vòng quay may mắn</h2>
+          <p id="wheel-subtitle" class="mini-subtitle">4 ô chia đều 25% — quay 1 lần thôi nhé!</p>
+        </div>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true">
+            <svg viewBox="0 0 36 32" width="34" height="30">
+              <path d="M18 30 L4 4 Q18 11 32 4 Z" fill="#f7f5f9" stroke="#0f0e17" stroke-width="2.5" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <div class="wheel-outer-ring">
+            <svg id="wheel-svg" class="wheel-svg" viewBox="0 0 300 300" aria-label="Vòng quay 4 ô chia đều">
+              <g id="wheel-rotor">
+                <!-- Slice 0: 0° -> 90° (top-right): Uống 1 ly -->
+                <path d="M150,150 L150,10 A140,140 0 0,1 290,150 Z" fill="#d97706" stroke="#0f0e17" stroke-width="3" />
+                <!-- Slice 1: 90° -> 180° (bottom-right): Uống 2 ly -->
+                <path d="M150,150 L290,150 A140,140 0 0,1 150,290 Z" fill="#be123c" stroke="#0f0e17" stroke-width="3" />
+                <!-- Slice 2: 180° -> 270° (bottom-left): Hôn má -->
+                <path d="M150,150 L150,290 A140,140 0 0,1 10,150 Z" fill="#e11d48" stroke="#0f0e17" stroke-width="3" />
+                <!-- Slice 3: 270° -> 360° (top-left): Không bị gì cả -->
+                <path d="M150,150 L10,150 A140,140 0 0,1 150,10 Z" fill="#0d9488" stroke="#0f0e17" stroke-width="3" />
+
+                <!-- Labels placed along each slice's 45° midline, upright relative to center -->
+                <g transform="translate(212, 88) rotate(45)">
+                  <text x="0" y="-8" text-anchor="middle" fill="#fffbeb" font-size="14" font-weight="800">Uống 1 ly</text>
+                  <text x="0" y="13" text-anchor="middle" fill="rgba(255,251,235,0.88)" font-size="12" font-weight="700">25% · 🥃</text>
+                </g>
+
+                <g transform="translate(212, 212) rotate(135)">
+                  <text x="0" y="-8" text-anchor="middle" fill="#fff1f2" font-size="14" font-weight="800">Uống 2 ly</text>
+                  <text x="0" y="13" text-anchor="middle" fill="rgba(255,241,242,0.88)" font-size="12" font-weight="700">25% · 🔥</text>
+                </g>
+
+                <g transform="translate(88, 212) rotate(225)">
+                  <text x="0" y="-8" text-anchor="middle" fill="#fff1f2" font-size="14" font-weight="800">Hôn má</text>
+                  <text x="0" y="13" text-anchor="middle" fill="rgba(255,241,242,0.9)" font-size="12" font-weight="700">25% · 😘</text>
+                </g>
+
+                <g transform="translate(88, 88) rotate(315)">
+                  <text x="0" y="-12" text-anchor="middle" fill="#f0fdfa" font-size="13" font-weight="800">Không bị</text>
+                  <text x="0" y="4" text-anchor="middle" fill="#f0fdfa" font-size="13" font-weight="800">gì cả</text>
+                  <text x="0" y="21" text-anchor="middle" fill="rgba(240,253,250,0.9)" font-size="11.5" font-weight="700">25% · ✨</text>
+                </g>
+
+                <!-- Center Hub -->
+                <circle cx="150" cy="150" r="24" fill="#181624" stroke="rgba(255,255,255,0.45)" stroke-width="3" />
+                <circle cx="150" cy="150" r="8" fill="#f7f5f9" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div id="wheel-result-card" class="glass-panel mini-result-card hidden" aria-live="polite">
+          <span class="mini-result-label">Kết quả vòng quay</span>
+          <h3 id="wheel-result-title" class="mini-result-title">Uống 1 ly</h3>
+          <p id="wheel-result-desc" class="mini-result-desc"></p>
+        </div>
+      </div>
+
+      <footer class="bottom-cta">
+        <button id="btn-wheel-spin" type="button" class="btn btn-primary btn-lg btn-block">
+          Quay ngay!
+        </button>
+        <button id="btn-wheel-done" type="button" class="btn btn-primary btn-lg btn-block hidden">
+          Xong — Tiếp tục ván chơi
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 5: MINI-GAME 2 — DRAW PHYSICAL CARD ==================== -->
+    <section id="screen-mini-card" class="screen screen-mini" aria-label="Mini-game Rút 1 lá bài">
+      <header class="mini-topbar">
+        <span class="mini-pill">Mini-game · Không tính giờ</span>
+        <button id="btn-edit-deck-ingame" type="button" class="mini-link-btn">Đổi bộ bài</button>
+      </header>
+
+      <div class="mini-center">
+        <div class="mini-header">
+          <h2 class="mini-title">Rút 1 lá bài</h2>
+          <p id="card-mini-subtitle" class="mini-subtitle">Lấy bộ bài ngoài đời và làm theo yêu cầu nhé</p>
+          <div class="deck-meta-pill">
+            <span id="card-deck-name-display">Bài Tây</span>
+            <span class="score-sep">•</span>
+            <span id="card-deck-size-display">52 lá</span>
+          </div>
+        </div>
+
+        <!-- Animated Shuffle Stage -->
+        <div id="shuffle-stage" class="shuffle-stage" aria-live="polite">
+          <div id="shuffle-deck" class="shuffle-deck is-shuffling" aria-hidden="true">
+            <div class="play-card card-layer c1"><span class="card-back-mark">✦</span></div>
+            <div class="play-card card-layer c2"><span class="card-back-mark">✦</span></div>
+            <div class="play-card card-layer c3"><span class="card-back-mark">✦</span></div>
+            <div class="play-card card-layer c4"><span class="card-back-mark">✦</span></div>
+            <div class="play-card card-layer c5"><span class="card-back-mark">✦</span></div>
+            <div class="play-card card-layer c6">
+              <span class="card-back-title" id="card-back-deck-label">Bài Tây</span>
+              <span class="card-back-count" id="card-back-count-label">52 lá</span>
+            </div>
+          </div>
+          <p id="shuffle-status-text" class="shuffle-status-text">Đang xáo trộn bộ bài...</p>
+        </div>
+
+        <!-- Revealed Draw Instruction Card -->
+        <div id="card-instruction-panel" class="glass-panel draw-result-card hidden" aria-live="polite">
+          <span class="mini-result-label">Yêu cầu rút bài</span>
+          <h3 id="card-instruction-text" class="draw-instruction-text">Hãy rút 1 lá bài ở phía trên cùng của bộ</h3>
+
+          <!-- Visual mini stack indicator -->
+          <div id="card-stack-visual" class="card-stack-visual" aria-hidden="true"></div>
+          <p id="card-instruction-note" class="mini-result-desc"></p>
+        </div>
+      </div>
+
+      <footer class="bottom-cta mini-footer-stack">
+        <button id="btn-card-replay-shuffle" type="button" class="btn btn-ghost btn-block hidden">
+          Xáo lại hiệu ứng
+        </button>
+        <button id="btn-card-done" type="button" class="btn btn-primary btn-lg btn-block" disabled>
+          Đang xáo bài...
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== SCREEN 6: END GAME ==================== -->
+    <section id="screen-end" class="screen screen-end" aria-label="Kết thúc ván chơi">
+      <div class="end-scroll">
+        <div class="end-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+        </div>
+
+        <p class="hero-eyebrow">Hoàn thành 50/50 lượt chơi</p>
+        <h2 class="end-title">Màn dạo đầu quá tuyệt rồi!</h2>
+        <p class="end-message">
+          Cảm ơn hai bạn đã đoán ý, thật lòng và táo bạo cùng nhau suốt ba cấp độ.
+          Nếu tim đang đập nhanh hơn một chút… có lẽ đã đến lúc cất điện thoại xuống
+          và mở tiếp <strong>bộ bài Dạo Đầu 2.0</strong> cho phần còn lại của đêm nay.
+        </p>
+
+        <div class="glass-panel stats-panel">
+          <h3 class="panel-title">Tổng kết đêm nay</h3>
+          <div class="stats-grid two-col">
+            <div class="stat-box match-box">
+              <span class="stat-value" id="stat-matches">0</span>
+              <span class="stat-label">Lượt thắng (Trùng ý)</span>
+            </div>
+            <div class="stat-box miss-box">
+              <span class="stat-value" id="stat-mismatches">0</span>
+              <span class="stat-label">Lượt thua (Khác nhau)</span>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="end-level-stats">
+            <div class="stat-box lvl-1-box">
+              <span class="stat-value" id="stat-lvl-1">15</span>
+              <span class="stat-label">Cấp 1</span>
+            </div>
+            <div class="stat-box lvl-2-box">
+              <span class="stat-value" id="stat-lvl-2">15</span>
+              <span class="stat-label">Cấp 2</span>
+            </div>
+            <div class="stat-box lvl-3-box">
+              <span class="stat-value" id="stat-lvl-3">20</span>
+              <span class="stat-label">Cấp 3</span>
+            </div>
+          </div>
+
+          <div class="player-stats-row">
+            <div class="player-stat-item p1-stat">
+              <span class="player-badge p1-badge">P1</span>
+              <span id="stat-p1-name" class="stat-pname">Ellex</span>
+              <span id="stat-p1-count" class="stat-pcount">25 lượt · 0 đúng</span>
+            </div>
+            <div class="player-stat-item p2-stat">
+              <span class="player-badge p2-badge">P2</span>
+              <span id="stat-p2-name" class="stat-pname">TKim</span>
+              <span id="stat-p2-count" class="stat-pcount">25 lượt · 0 đúng</span>
+            </div>
+          </div>
+          <p id="stat-minigames-summary" class="mini-stats-footnote">Mini-game đã chơi: 0 Vòng quay · 0 Rút bài</p>
+        </div>
+      </div>
+
+      <footer class="bottom-cta end-cta">
+        <button id="btn-play-again" type="button" class="btn btn-primary btn-lg btn-block">
+          Chơi lại từ đầu
+        </button>
+        <button id="btn-back-home" type="button" class="btn btn-ghost btn-block">
+          Về màn hình chính
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL: DECK CONFIG (Before starting or editing in-game) ==================== -->
+  <div id="modal-deck" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deck-modal-title">
+    <div class="bottom-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-pill">Mini-game 2 · Bộ bài ngoài đời</div>
+      <h2 id="deck-modal-title" class="sheet-title">Nhập thông tin bộ bài</h2>
+      <p class="sheet-message">Cho mình biết tên bộ bài vật lý và số lượng lá bạn đang cầm trước khi vào chơi nhé.</p>
+
+      <div class="modal-deck-fields">
+        <label class="deck-field" for="modal-input-deck-name">
+          <span class="deck-field-label">Tên bộ bài</span>
+          <input id="modal-input-deck-name" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="VD: Bài Tây, Dạo Đầu 2.0..." />
+        </label>
+
+        <label class="deck-field" for="modal-input-deck-size">
+          <span class="deck-field-label">Số lượng lá bài</span>
+          <input id="modal-input-deck-size" type="number" inputmode="numeric" min="5" max="200" step="1" placeholder="VD: 52" />
+        </label>
+
+        <div class="deck-presets">
+          <button type="button" class="preset-chip modal-preset-chip" data-deck-name="Bài Tây" data-deck-size="52">Bài Tây (52)</button>
+          <button type="button" class="preset-chip modal-preset-chip" data-deck-name="UNO" data-deck-size="108">UNO (108)</button>
+          <button type="button" class="preset-chip modal-preset-chip" data-deck-name="Dạo Đầu 2.0" data-deck-size="">Dạo Đầu 2.0</button>
+        </div>
+        <p id="modal-deck-error" class="field-error hidden" role="alert"></p>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="btn-deck-modal-cancel" type="button" class="btn btn-ghost">Đóng</button>
+        <button id="btn-deck-modal-save" type="button" class="btn btn-primary">Lưu &amp; tiếp tục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION SHEET ==================== -->
+  <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="bottom-sheet" id="confirm-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div id="confirm-pill" class="sheet-pill hidden"></div>
+      <h2 id="confirm-title" class="sheet-title">Xác nhận</h2>
+      <p id="confirm-message" class="sheet-message"></p>
+      <div class="sheet-actions">
+        <button id="btn-confirm-cancel" type="button" class="btn btn-ghost">Chưa, ở lại</button>
+        <button id="btn-confirm-ok" type="button" class="btn btn-primary">Xác nhận chuyển</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MENU SHEET ==================== -->
+  <div id="modal-menu" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="bottom-sheet menu-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="menu-header">
+        <h2 id="menu-title" class="sheet-title">Tiến độ &amp; Tùy chọn</h2>
+        <button id="btn-menu-close" type="button" class="icon-btn icon-btn-sm" aria-label="Đóng menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="menu-stats">
+        <div class="menu-mode-row">
+          <span class="menu-meta-label">Chế độ hiện tại</span>
+          <strong id="menu-mode-label" class="menu-meta-value">Tiến trình tự động</strong>
+        </div>
+
+        <div class="stats-grid two-col compact">
+          <div class="stat-box match-box">
+            <span class="stat-value" id="menu-matches">0</span>
+            <span class="stat-label">Trùng ý (Thắng)</span>
+          </div>
+          <div class="stat-box miss-box">
+            <span class="stat-value" id="menu-mismatches">0</span>
+            <span class="stat-label">Lệch pha (Thua)</span>
+          </div>
+        </div>
+
+        <div class="stats-grid compact">
+          <div class="stat-box lvl-1-box">
+            <span class="stat-value" id="menu-stat-1">0/15</span>
+            <span class="stat-label">Cấp 1</span>
+          </div>
+          <div class="stat-box lvl-2-box">
+            <span class="stat-value" id="menu-stat-2">0/15</span>
+            <span class="stat-label">Cấp 2</span>
+          </div>
+          <div class="stat-box lvl-3-box">
+            <span class="stat-value" id="menu-stat-3">0/20</span>
+            <span class="stat-label">Cấp 3</span>
+          </div>
+        </div>
+
+        <div class="player-stats-row compact">
+          <div class="player-stat-item p1-stat">
+            <span class="player-badge p1-badge">P1</span>
+            <span id="menu-p1-name" class="stat-pname">Ellex</span>
+            <span id="menu-p1-count" class="stat-pcount">0 lượt · 0 đúng</span>
+          </div>
+          <div class="player-stat-item p2-stat">
+            <span class="player-badge p2-badge">P2</span>
+            <span id="menu-p2-name" class="stat-pname">TKim</span>
+            <span id="menu-p2-count" class="stat-pcount">0 lượt · 0 đúng</span>
+          </div>
+        </div>
+        <p id="menu-mini-status" class="menu-mini-meta">Mini-game: Bật · Đã qua 0/4 lượt chờ</p>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-menu-sound" type="button" class="menu-row-btn">
+          <span>Âm thanh đếm ngược &amp; hiệu ứng</span>
+          <span id="menu-sound-state" class="state-chip">Bật</span>
+        </button>
+
+        <button id="btn-menu-minigames" type="button" class="menu-row-btn">
+          <span>Mini-game xen kẽ (tối đa 4 lượt/lần)</span>
+          <span id="menu-minigames-state" class="state-chip">Bật</span>
+        </button>
+
+        <button id="btn-menu-edit-deck" type="button" class="menu-row-btn">
+          <span id="menu-deck-label">Bộ bài: Chưa đặt</span>
+          <span class="arrow-chip" aria-hidden="true">›</span>
+        </button>
+
+        <div class="menu-preview-row">
+          <button id="btn-menu-test-wheel" type="button" class="menu-row-btn menu-half-btn">
+            <span>🎡 Thử Vòng quay</span>
+          </button>
+          <button id="btn-menu-test-card" type="button" class="menu-row-btn menu-half-btn">
+            <span>🃏 Thử Rút bài</span>
+          </button>
+        </div>
+
+        <button id="btn-menu-switch-mode" type="button" class="menu-row-btn">
+          <span id="menu-switch-mode-text">Đổi sang Tự do chọn cấp độ</span>
+          <span class="arrow-chip" aria-hidden="true">›</span>
+        </button>
+
+        <button id="btn-menu-home" type="button" class="menu-row-btn">
+          <span>Về màn hình chính (giữ tiến độ)</span>
+          <span class="arrow-chip" aria-hidden="true">›</span>
+        </button>
+
+        <button id="btn-menu-reset" type="button" class="menu-row-btn is-danger">
+          <span>Reset ván chơi</span>
+          <span class="arrow-chip" aria-hidden="true">↺</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./questions.js?v=3.1.0"></script>
+  <script src="./app.js?v=3.1.0"></script>
+</body>
+</html>
